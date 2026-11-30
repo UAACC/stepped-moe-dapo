@@ -116,9 +116,11 @@ We report these as failures; none indicates a defect in the training code.
 | | Plain model | S=2 checkpoint | S=8 checkpoint (lab configuration) |
 |---|---|---|---|
 | Effective-config check | 0 mismatches | 0 mismatches | 0 mismatches; preflight and segment-routing checks pass |
-| Rollout/training k3 KL | 1.4e-4 to 1.8e-4 | 3.0e-4 to 3.4e-4 | not yet measured (see below) |
-| PPO clip fraction | up to 5e-4 (clipping active) | up to 1.4e-4 | not yet measured |
-| Probe report | **PASS**: 1,264 rewards exact, 0 uniform groups, advantage error 1.3e-7, all token counts exact, loss error 1.5e-7, replay error 5e-8 | **PASS**: same checks, loss error 1.2e-7, replay error 8e-8 | pending: run in progress (see below) |
+| Rollout/training k3 KL | 1.4e-4 to 1.8e-4 | 3.0e-4 to 3.4e-4 | 3.0e-4 to 3.9e-4 |
+| PPO clip fraction | up to 5e-4 (clipping active) | up to 1.4e-4 | 1.1e-4 to 5e-4 |
+| Probe report | **PASS**: 1,264 rewards exact, 0 uniform groups, advantage error 1.3e-7, all token counts exact, loss error 1.5e-7, replay error 5e-8 | **PASS**: same checks, loss error 1.2e-7, replay error 8e-8 | **PASS**: 3,512 rewards exact, 0 uniform groups of 40, advantage error 9.8e-8, all token counts exact, loss error 1.4e-7, replay error 5e-8 |
+| `ppo_kl` of each step's first micro-batch (reported only) | -1.9e-5 to 5e-5 | -9e-5 to 0 | -1.9e-4 to 4.6e-4 |
+| Time per step | 10 to 14 min | 9 to 17 min | 20 to 44 min (refilling filtered groups) |
 
 - **When old log-probs are computed.** Qwen3-0.6B, 2 updates per step. In the first mini-batch of every
   step, `ppo_kl` is exactly 0 on both ranks. In the second it is up to 1.5e-3, with clipping active.
@@ -136,15 +138,20 @@ We report these as failures; none indicates a defect in the training code.
   averaging, so that entry is recorded as FAIL. The probe now models both modes (unit-tested); the
   offline replay of that run with the corrected probe agrees to 3.8e-8.
 
-- **S=8 status.** The S=8 checkpoint was made from the base model by adding the routing field, without SFT. On
-  GSM8K it answers only 1.5% correctly (6 of the first 413 rollouts). Dynamic sampling therefore discards
-  almost every group, so the first step takes very long. The pipeline itself works end to end at S=8:
-  checkpoint loading, segment routing in both engines, rewards and filtering. Training metrics at S=8
-  need the lab's S=8 SFT checkpoint, which is expected to be far stronger.
+- **S=8 (S=8, K=8, the lab configuration).** The checkpoint was made from the base model by adding the
+  routing field, without SFT.
+  - All 5 smoke steps complete, and every probe passes.
+  - The rollout/training gap (k3 KL 3.0e-4 to 3.9e-4) is the same as at S=2.
+  - The model is weak: the strict verifier marks 1.3% of 3,512 responses correct. Dynamic sampling discards
+    50 to 129 responses per step and refills them, so a step takes 20 to 44 minutes even with 8 prompts.
+  - `ppo_kl` of the first micro-batch, which is reported only and not a criterion, is larger than in the
+    other two runs: up to 4.6e-4, with a largest per-token |log ratio| of 0.63. Its cause has not been
+    investigated. It is of the same order as the rollout/training gap.
+  - Learning at S=8 needs the lab's S=8 SFT checkpoint, which is expected to be far stronger.
 
 ## 2.6 Not yet verified
 
-- Training steps, rollout/training KL and learning at S=8. These need an SFT checkpoint.
+- Learning at S=8. This needs an SFT checkpoint.
 - Long runs on 35B-A3B. Only 5-step smoke runs so far.
 - Multi-node training.
 - Full-parameter training of 35B: it does not fit 4x L40S.

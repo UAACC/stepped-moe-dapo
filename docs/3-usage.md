@@ -142,14 +142,15 @@ Everything is written to the run directory.
 | `4_tokens` | The loss normaliser equals the tokens summed over ranks |
 | `5_loss` | Loss matches the oracle |
 | `L4c_replay` | Saved micro-batches recomputed offline |
-| `6_on_policy_first_microbatch` | Reported only: `ppo_kl` of each step's first micro-batch. Exactly 0 on dense models; about 1e-4 on 35B MoE |
+| `6_on_policy_first_microbatch` | Reported only: `ppo_kl` of each step's first micro-batch. Exactly 0 on dense models; 5e-5 to 5e-4 on 35B MoE |
 
 **Reading the result:**
 - **Do not trust a run whose probe report is FAIL.** Look at the failing entry first.
 - If a job was killed before writing the report, generate it by hand:
   `python -m dapo_check.probe_report <run>/probes`.
 - **First smoke on a new checkpoint: look at its accuracy first.** If almost all groups are all-wrong
-  (for example S=8 without SFT: 1.5% correct), dynamic sampling keeps resampling and step 1 can take hours.
+  (for example S=8 without SFT: 1.3% correct), dynamic sampling keeps resampling. In our 35B smoke with
+  only 8 prompts per step, that already made each step take 20 to 44 minutes; larger batches take hours.
 - **Watch `training/filter_groups/evicted_samples`.**
   - verl v1 refills filtered groups without any cap; it ignores `max_num_gen_batches`.
   - If nearly every group is all-wrong or all-right, training stalls in rollout without an error.

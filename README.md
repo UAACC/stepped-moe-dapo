@@ -105,13 +105,15 @@ Smoke runs: 5 steps, 2 updates per step, R3, router-only training (the memory li
 | | Ordinary model | S=2 checkpoint | S=8 checkpoint without SFT |
 |---|---|---|---|
 | Effective-config check | pass | pass | pass |
-| Rollout/training k3 KL | 1.4e-4 to 1.8e-4 | 3.0e-4 to 3.4e-4 | not reached |
-| Probe report | **PASS** | **PASS** | not reached |
+| Rollout/training k3 KL | 1.4e-4 to 1.8e-4 | 3.0e-4 to 3.4e-4 | 3.0e-4 to 3.9e-4 |
+| Probe report | **PASS** | **PASS** | **PASS** |
+| Time per step | 10 to 14 min | 9 to 17 min | 20 to 44 min |
 
-S=8 without SFT answers only 1.5% of GSM8K correctly. Dynamic sampling therefore discards almost every
-group; in our smoke run the first step had not finished after more than 30 minutes. This is the
-expected behaviour (see 1), not a code problem.
-**Training metrics at S=8 need an S=8 SFT checkpoint.**
+At S=8, rollout and training therefore agree as closely as at S=2, and every probe passes.
+S=8 without SFT answers only 1.3% of GSM8K correctly. Dynamic sampling therefore discards most
+groups and refills them (50 to 129 discarded responses per step), which is why its steps are slow. This is
+the expected behaviour (see 1), not a code problem.
+**Learning at S=8 needs an S=8 SFT checkpoint.**
 
 ### 7. Defects this process found and fixed
 
@@ -148,4 +150,4 @@ Other findings:
 | `scripts/` | Environment build script, data preparation, segment-checkpoint maker |
 
 ---
-Exported from the research repository at commit `f9932814ca45b834d6ce497fc524a34dd3c90d2f` on 2026-11-30.
+Exported from the research repository at commit `43351e77196bfc47de6c8c4cc88f568f363b0e71` on 2026-11-30.
