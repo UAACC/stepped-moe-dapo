@@ -1,0 +1,71 @@
+# Training environment for Stepped-MoE + DAPO: verl (orchestration, DAPO) + VeOmni (FSDP2 + EP
+# training engine) + vLLM (rollout), all in ONE venv because verl colocates actor and rollout.
+# Python 3.12. Installed from PyPI + https://download.pytorch.org/whl/cu130 (torch 2.14.0+cu130).
+# See docs/environment.md for the why of every pin.
+#
+# Source of truth: verl commit 8612d0292c38dbe7b104a8c783594f5c57119fa7, its uv.lock
+# (vllm + veomni extras). Pins below copy that lock unless a comment says otherwise.
+# Installed separately by scripts/build_env.sh (not in this file):
+#   flash-attn==2.8.3   built from source against this torch (no torch-2.14 wheel exists)
+#   veomni              git rev 3336c403bc86e68927bbc1259571402333e0facb, --no-deps
+#   verl                local clone at the commit above, editable, --no-deps
+
+# --- core GPU stack (vLLM 0.34.0 hard-pins torch 2.14.0 / torchvision 0.29.0 / torchaudio 2.11.0)
+torch==2.14.0
+torchvision==0.29.0
+torchaudio==2.11.0
+# verl's weight sync calls vllm.model_executor.model_loader.reload.start_reload/finish_reload
+# (verl/workers/rollout/vllm_rollout/utils.py:366,443), which first ship in vLLM 0.34.
+vllm==0.34.0
+flashinfer-python==0.7.3
+transformers==5.18.0
+torchcodec==0.16.0
+
+# --- verl install_requires (setup.py) + verl-core (pyproject), versions from uv.lock where pinned
+accelerate==1.14.0
+codetiming
+datasets==5.2.0
+pyarrow==24.0.0
+dill
+hydra-core==1.3.3
+# numpy: NOT 2.4.6 (verl lock). vllm -> mistral-common 1.13.1 declares numpy<2.4 on Python<=3.12;
+# uv overrides that, pip cannot. Any numpy>=2.0,<2.4 satisfies everything else (cupy <2.6, numba <2.5).
+numpy>=2.0,<2.4
+pandas
+peft==0.19.1
+pybind11
+pylatexenc
+ray[default]==2.55.1
+torchdata
+tensordict==0.10.0
+wandb
+packaging>=20.0
+tensorboard
+TransferQueue==0.1.12
+pyzmq
+msgspec
+fastapi
+uvicorn
+mathruler
+qwen_vl_utils
+cachetools
+einops
+nvtx
+pytest
+math-verify==0.9.0
+cupy-cuda13x==14.0.1
+
+# --- verl[veomni] extra
+liger-kernel==0.8.4
+flash-linear-attention==0.5.2
+trl==0.27.0
+
+# --- VeOmni [project].dependencies (VeOmni itself is installed --no-deps; its datasets<=2.21 pin
+# is overridden by verl's lock, which resolves VeOmni together with datasets 5.2.0)
+blobfile>=3.0.0
+torchdata>=0.8.0
+tiktoken>=0.9.0
+psutil
+timm
+setuptools
+matplotlib>=3.7

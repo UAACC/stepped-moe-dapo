@@ -1,0 +1,17 @@
+# Makes this repo installable (pip install --no-deps -e .) so that
+#  - `smoe` and `reference` import in every process without PYTHONPATH (Ray workers, vLLM workers), and
+#  - vLLM loads smoe.vllm_seg as a general plugin in its engine-core and TP worker processes.
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stepped-moe-rl"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[project.entry-points."vllm.general_plugins"]
+smoe_segment_routing = "smoe.vllm_seg:register"
+
+[tool.setuptools]
+packages = ["smoe", "reference", "dapo_check"]

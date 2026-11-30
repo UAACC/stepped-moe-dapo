@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+# the Stepped-MoE routing patch is supplied by the user, never committed (reference/README.md)
+reference/segment_routing.py
